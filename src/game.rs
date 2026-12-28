@@ -40,6 +40,9 @@ impl Game {
         let command = words.next()?.to_ascii_lowercase();
         let arg = words.next().unwrap_or("").to_ascii_lowercase();
         let nick = from.nick;
+        if command.starts_with('!') {
+            self.rename(from);
+        }
         match command.as_str() {
             "!help" => Some(format!("{nick}: {COMMANDS}")),
             "!top" => Some(self.top()),
@@ -57,6 +60,18 @@ impl Game {
                 })
             }
             _ => None,
+        }
+    }
+
+    /// Follow a player to a new nick. A nick belongs to whoever is using it now.
+    fn rename(&mut self, from: Sender<'_>) {
+        let account = from.account.map(str::to_ascii_lowercase);
+        for (key, player) in &mut self.players {
+            if Some(key) == account.as_ref() {
+                player.name = from.nick.to_string();
+            } else if player.name.eq_ignore_ascii_case(from.nick) {
+                player.name = key.clone();
+            }
         }
     }
 
@@ -231,6 +246,31 @@ mod tests {
             account: Some("rook"),
         };
         assert!(g.handle(away, "!me", 0).unwrap().contains("$100"));
+    }
+
+    #[test]
+    fn fights_find_players_by_the_nick_they_use_now() {
+        let mut g = Game::new(1);
+        say(&mut g, "rook", "!join", 0);
+        say(&mut g, "viper", "!join", 0);
+        g.handle(
+            Sender {
+                nick: "snake",
+                account: Some("viper"),
+            },
+            "!me",
+            0,
+        );
+        assert!(say(&mut g, "rook", "!fight snake", 3 * DAY).contains("takes $"));
+        g.handle(
+            Sender {
+                nick: "snake",
+                account: None,
+            },
+            "!top",
+            3 * DAY,
+        );
+        assert_eq!(g.players["viper"].name, "viper");
     }
 
     #[test]

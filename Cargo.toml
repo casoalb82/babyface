@@ -7,3 +7,4 @@ description = "A gang war game played on IRC"
 repository = "https://github.com/casoalb82/babyface"
 
 [dependencies]
+rusqlite = { version = "0.44.0", features = ["bundled", "fallible_uint"] }

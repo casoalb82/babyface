@@ -89,6 +89,15 @@ mod tests {
     }
 
     #[test]
+    fn risky_jobs_pay_a_little_more_than_easy_ones() {
+        for seed in [1, 2, 3] {
+            let [careful, reckless, _] = season(50, 30, seed);
+            let percent = reckless.money * 100 / careful.money;
+            assert!((103..=125).contains(&percent), "{percent}");
+        }
+    }
+
+    #[test]
     fn every_habit_gets_somewhere() {
         for a in season(20, 30, 7) {
             assert!(a.money > 1000 && a.respect > 100, "{a:?}");

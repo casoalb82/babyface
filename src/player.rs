@@ -23,7 +23,8 @@ pub struct Player {
     pub joined_at: u64,
     pub jailed_until: u64,
     pub attacked_at: Option<u64>,
-    regen_at: u64,
+    /// When the next point of energy started counting.
+    pub regen_at: u64,
 }
 
 /// Why a player cannot act right now.

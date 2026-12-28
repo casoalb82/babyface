@@ -6,4 +6,5 @@ pub mod jobs;
 pub mod player;
 pub mod rng;
 pub mod sim;
+pub mod store;
 pub mod wash;

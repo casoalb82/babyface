@@ -92,6 +92,12 @@ fn main() -> Result<(), Error> {
     let path = PathBuf::from(std::env::var("BABYFACE_DB").unwrap_or_else(|_| "babyface.db".to_string()));
     let mut store = Store::open(&path)?;
     let mut game = store.load(now())?;
+    let admins = std::env::var("BABYFACE_ADMINS").unwrap_or_default();
+    game.admins = admins
+        .split(',')
+        .map(|a| a.trim().to_ascii_lowercase())
+        .filter(|a| !a.is_empty())
+        .collect();
 
     let mut wait = 5;
     loop {

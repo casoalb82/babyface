@@ -1,6 +1,6 @@
 //! The commands players type, and what Babyface answers.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::fight::{self, Refused};
 use crate::jobs::{self, Job, Outcome};
@@ -12,6 +12,9 @@ use crate::wash;
 #[derive(Debug, Clone)]
 pub struct Game {
     pub players: BTreeMap<String, Player>,
+    /// Accounts, in lower case, that may run the admin commands.
+    pub admins: BTreeSet<String>,
+    paused: bool,
     rng: Rng,
 }
 
@@ -30,6 +33,8 @@ impl Game {
     pub fn new(seed: u64) -> Self {
         Game {
             players: BTreeMap::new(),
+            admins: BTreeSet::new(),
+            paused: false,
             rng: Rng::new(seed),
         }
     }
@@ -42,6 +47,13 @@ impl Game {
         let nick = from.nick;
         if command.starts_with('!') {
             self.rename(from);
+        }
+        if matches!(command.as_str(), "!pause" | "!resume" | "!stats") {
+            return self.admin(from, &command);
+        }
+        // While paused nothing moves, and the bot stays quiet.
+        if self.paused {
+            return None;
         }
         match command.as_str() {
             "!help" => Some(format!("{nick}: {COMMANDS}")),
@@ -61,6 +73,29 @@ impl Game {
             }
             _ => None,
         }
+    }
+
+    /// Everyone else gets no answer at all.
+    fn admin(&mut self, from: Sender<'_>, command: &str) -> Option<String> {
+        let account = from.account?.to_ascii_lowercase();
+        if !self.admins.contains(&account) {
+            return None;
+        }
+        let nick = from.nick;
+        Some(match command {
+            "!pause" => {
+                self.paused = true;
+                format!("{nick}: the streets are closed.")
+            }
+            "!resume" => {
+                self.paused = false;
+                format!("{nick}: the streets are open.")
+            }
+            _ => {
+                let state = if self.paused { "paused" } else { "running" };
+                format!("{nick}: {} players, game {state}.", self.players.len())
+            }
+        })
     }
 
     /// Follow a player to a new nick. A nick belongs to whoever is using it now.
@@ -271,6 +306,24 @@ mod tests {
             3 * DAY,
         );
         assert_eq!(g.players["viper"].name, "viper");
+    }
+
+    #[test]
+    fn only_admins_can_pause_the_game() {
+        let mut g = Game::new(1);
+        g.admins.insert("boss".to_string());
+        assert_eq!(say(&mut g, "rook", "!pause", 0), "");
+        assert!(say(&mut g, "Boss", "!pause", 0).contains("closed"));
+        assert_eq!(say(&mut g, "rook", "!join", 0), "");
+        assert!(g.players.is_empty());
+        assert!(say(&mut g, "Boss", "!stats", 0).contains("0 players, game paused"));
+        let impostor = Sender {
+            nick: "boss",
+            account: None,
+        };
+        assert_eq!(g.handle(impostor, "!resume", 0), None);
+        say(&mut g, "Boss", "!resume", 0);
+        assert!(say(&mut g, "rook", "!join", 0).contains("welcome"));
     }
 
     #[test]

@@ -32,7 +32,7 @@ pub fn run(player: &mut Player, job: Job, now: u64, rng: &mut Rng) -> Result<Out
     player.spend_energy(job.energy(), now)?;
     let (odds, low, high, respect) = match job {
         Job::Easy => (95, 20, 40, 1),
-        Job::Risky => (65, 80, 160, 3),
+        Job::Risky => (65, 65, 130, 3),
     };
     if rng.chance(odds) {
         let dollars = rng.range(low, high);
@@ -65,7 +65,7 @@ mod tests {
             let mut p = Player::new("rook", 0);
             match run(&mut p, Job::Risky, 0, &mut Rng::new(seed)).unwrap() {
                 Outcome::Paid { dollars } => {
-                    assert!((80..=160).contains(&dollars));
+                    assert!((65..=130).contains(&dollars));
                     assert_eq!((p.dollars, p.respect), (100 + dollars, 3));
                     paid += 1;
                 }

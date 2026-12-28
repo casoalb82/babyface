@@ -4,3 +4,4 @@ pub mod fight;
 pub mod jobs;
 pub mod player;
 pub mod rng;
+pub mod wash;

@@ -20,13 +20,13 @@ a registered account.
     BABYFACE_CHANNELS='#game' \
     cargo run --release --bin babyface
 
-Optional: `BABYFACE_ADMINS` (accounts allowed to use `!pause`, `!resume` and `!stats`),
+Optional: `BABYFACE_ADMINS` (accounts allowed to use `@pause`, `@resume` and `@stats`),
 `BABYFACE_NICK`, `BABYFACE_ACCOUNT`, `BABYFACE_DB` (default
 `babyface.db`) and `BABYFACE_CA` for a server with a private certificate.
 
 ## Commands
 
-`!join` `!me` `!job easy|risky` `!fight <nick>` `!wash <amount|all>` `!top` `!help`
+`@join` `@me` `@job easy|risky` `@fight <nick>` `@wash <amount|all>` `@top` `@help`
 
 ## License
 

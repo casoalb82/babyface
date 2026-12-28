@@ -2,6 +2,7 @@
 
 pub mod fight;
 pub mod game;
+pub mod irc;
 pub mod jobs;
 pub mod player;
 pub mod rng;

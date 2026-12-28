@@ -1,0 +1,9 @@
+[package]
+name = "babyface"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+description = "A gang war game played on IRC"
+repository = "https://github.com/casoalb82/babyface"
+
+[dependencies]

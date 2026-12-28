@@ -358,7 +358,6 @@ mod tests {
         let mut g = Game::new(1);
         say(&mut g, "rook", "!join", 0);
         say(&mut g, "viper", "!join", 0);
-        assert!(say(&mut g, "rook", "!fight viper", 0).contains("new around here"));
         assert!(say(&mut g, "rook", "!fight VIPER", 3 * DAY).contains("takes $"));
         assert_eq!(g.players.values().map(|p| p.dollars).sum::<u64>(), 200);
         assert!(say(&mut g, "rook", "!fight ghost", 3 * DAY).contains("nobody"));

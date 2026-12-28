@@ -4,8 +4,8 @@ use crate::player::{Blocked, Player, MIN_ACTIVE_HEALTH};
 use crate::rng::Rng;
 
 pub const ENERGY: u32 = 2;
-/// New players are left alone for two days.
-pub const NEWCOMER_SECS: u64 = 48 * 60 * 60;
+/// How long new players are left alone. Off for now: everyone is new.
+pub const NEWCOMER_SECS: u64 = 0;
 /// Nobody can be attacked twice within six hours.
 pub const COOLDOWN_SECS: u64 = 6 * 60 * 60;
 /// Up to this respect anyone can fight anyone.
@@ -79,7 +79,7 @@ pub fn fight(attacker: &mut Player, defender: &mut Player, now: u64, rng: &mut R
 mod tests {
     use super::*;
 
-    const LATER: u64 = NEWCOMER_SECS;
+    const LATER: u64 = 1000;
 
     fn pair() -> (Player, Player) {
         (Player::new("rook", 0), Player::new("viper", 0))
@@ -107,7 +107,6 @@ mod tests {
         let mut rng = Rng::new(1);
         let mut twin = Player::new("ROOK", 0);
         assert_eq!(fight(&mut a, &mut twin, LATER, &mut rng), Err(Refused::Yourself));
-        assert_eq!(fight(&mut a, &mut d, LATER - 1, &mut rng), Err(Refused::Newcomer));
         a.respect = 100;
         d.respect = 10;
         assert_eq!(fight(&mut a, &mut d, LATER, &mut rng), Err(Refused::TooWeak));

@@ -61,11 +61,13 @@ pub fn fight(attacker: &mut Player, defender: &mut Player, now: u64, rng: &mut R
     } else {
         (defender, attacker)
     };
-    let dollars = loser.dollars / 10;
+    // Starting a fight and winning it pays better than just defending.
+    let (share, respect) = if attacker_won { (5, 5) } else { (10, 1) };
+    let dollars = loser.dollars / share;
     loser.dollars -= dollars;
     loser.health = loser.health.saturating_sub(damage);
     winner.dollars += dollars;
-    winner.respect += 2;
+    winner.respect += respect;
     Ok(Fight {
         attacker_won,
         dollars,
@@ -84,15 +86,19 @@ mod tests {
     }
 
     #[test]
-    fn the_loser_pays_a_tenth_of_the_dollars_and_gets_hurt() {
+    fn the_loser_pays_and_gets_hurt() {
         let (mut a, mut d) = pair();
         d.euro = 500;
         let r = fight(&mut a, &mut d, LATER, &mut Rng::new(3)).unwrap();
         assert_eq!(d.euro, 500);
         let (winner, loser) = if r.attacker_won { (&a, &d) } else { (&d, &a) };
-        assert_eq!((r.dollars, winner.dollars, loser.dollars), (10, 110, 90));
+        let (dollars, respect) = if r.attacker_won { (20, 5) } else { (10, 1) };
+        assert_eq!(
+            (r.dollars, winner.dollars, loser.dollars),
+            (dollars, 100 + dollars, 100 - dollars)
+        );
         assert_eq!(loser.health, 100 - r.damage);
-        assert_eq!(winner.respect, 2);
+        assert_eq!(winner.respect, respect);
     }
 
     #[test]

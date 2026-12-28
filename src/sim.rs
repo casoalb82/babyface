@@ -98,6 +98,15 @@ mod tests {
     }
 
     #[test]
+    fn fighting_is_the_way_to_respect_and_jobs_to_money() {
+        for seed in [1, 2, 3] {
+            let [careful, _, brawler] = season(50, 30, seed);
+            assert!(brawler.respect > careful.respect, "{brawler:?} {careful:?}");
+            assert!(brawler.money * 100 >= careful.money * 75, "{brawler:?} {careful:?}");
+        }
+    }
+
+    #[test]
     fn every_habit_gets_somewhere() {
         for a in season(20, 30, 7) {
             assert!(a.money > 1000 && a.respect > 100, "{a:?}");

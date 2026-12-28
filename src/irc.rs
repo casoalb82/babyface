@@ -168,7 +168,7 @@ impl Session {
             return;
         };
         let ours = self.settings.channels.iter().any(|c| c.eq_ignore_ascii_case(channel));
-        if !ours || !text.starts_with('!') || m.nick.eq_ignore_ascii_case(&self.settings.nick) {
+        if !ours || !text.starts_with('@') || m.nick.eq_ignore_ascii_case(&self.settings.nick) {
             return;
         }
         // Checked before the game runs: an ignored command must not change anything.
@@ -246,19 +246,19 @@ mod tests {
     #[test]
     fn answers_commands_with_the_account_from_the_tag() {
         let (mut s, mut g) = (session(), Game::new(1));
-        let out = feed(&mut s, &mut g, "@time=x;account=rk :rook!u@h PRIVMSG #test :!join");
+        let out = feed(&mut s, &mut g, "@time=x;account=rk :rook!u@h PRIVMSG #test :@join");
         assert!(out[0].starts_with("PRIVMSG #test :rook: welcome"), "{out:?}");
         assert!(g.players.contains_key("rk"));
-        assert!(feed(&mut s, &mut g, ":x!u@h PRIVMSG #test :!join")[0].contains("register"));
-        assert!(feed(&mut s, &mut g, ":x!u@h PRIVMSG #other :!join").is_empty());
-        assert!(feed(&mut s, &mut g, ":x!u@h PRIVMSG Babyface :!join").is_empty());
+        assert!(feed(&mut s, &mut g, ":x!u@h PRIVMSG #test :@join")[0].contains("register"));
+        assert!(feed(&mut s, &mut g, ":x!u@h PRIVMSG #other :@join").is_empty());
+        assert!(feed(&mut s, &mut g, ":x!u@h PRIVMSG Babyface :@join").is_empty());
         assert!(feed(&mut s, &mut g, ":x!u@h PRIVMSG #test :hi all").is_empty());
     }
 
     #[test]
     fn stops_answering_instead_of_flooding() {
         let (mut s, mut g) = (session(), Game::new(1));
-        let line = ":x!u@h PRIVMSG #test :!help";
+        let line = ":x!u@h PRIVMSG #test :@help";
         let sent: usize = (0..20).map(|_| feed(&mut s, &mut g, line).len()).sum();
         assert_eq!(sent, 5);
         assert_eq!(s.receive(&mut g, line, 10).unwrap().send.len(), 1);

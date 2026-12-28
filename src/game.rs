@@ -25,7 +25,7 @@ pub struct Sender<'a> {
     pub account: Option<&'a str>,
 }
 
-const COMMANDS: &str = "!join !me !job easy|risky !fight <nick> !wash <amount|all> !top";
+const COMMANDS: &str = "@join @me @job easy|risky @fight <nick> @wash <amount|all> @top";
 const WIN: [&str; 3] = ["Too slow.", "Stay down.", "That was almost cute."];
 const LOSE: [&str; 3] = ["Aww, did that hurt?", "Bad idea, sweetheart.", "Go home, rookie."];
 
@@ -45,10 +45,10 @@ impl Game {
         let command = words.next()?.to_ascii_lowercase();
         let arg = words.next().unwrap_or("").to_ascii_lowercase();
         let nick = from.nick;
-        if command.starts_with('!') {
+        if command.starts_with('@') {
             self.rename(from);
         }
-        if matches!(command.as_str(), "!pause" | "!resume" | "!stats") {
+        if matches!(command.as_str(), "@pause" | "@resume" | "@stats") {
             return self.admin(from, &command);
         }
         // While paused nothing moves, and the bot stays quiet.
@@ -56,18 +56,18 @@ impl Game {
             return None;
         }
         match command.as_str() {
-            "!help" => Some(format!("{nick}: {COMMANDS}")),
-            "!top" => Some(self.top()),
-            "!join" => Some(self.join(from, now)),
-            "!me" | "!job" | "!fight" | "!wash" => {
+            "@help" => Some(format!("{nick}: {COMMANDS}")),
+            "@top" => Some(self.top()),
+            "@join" => Some(self.join(from, now)),
+            "@me" | "@job" | "@fight" | "@wash" => {
                 let account = match from.account {
                     Some(a) if self.players.contains_key(&a.to_ascii_lowercase()) => a.to_ascii_lowercase(),
-                    _ => return Some(format!("{nick}: who are you? Type !join first.")),
+                    _ => return Some(format!("{nick}: who are you? Type @join first.")),
                 };
                 Some(match command.as_str() {
-                    "!me" => self.me(&account, now),
-                    "!job" => self.job(&account, nick, &arg, now),
-                    "!fight" => self.fight(&account, nick, &arg, now),
+                    "@me" => self.me(&account, now),
+                    "@job" => self.job(&account, nick, &arg, now),
+                    "@fight" => self.fight(&account, nick, &arg, now),
                     _ => self.wash(&account, nick, &arg, now),
                 })
             }
@@ -83,11 +83,11 @@ impl Game {
         }
         let nick = from.nick;
         Some(match command {
-            "!pause" => {
+            "@pause" => {
                 self.paused = true;
                 format!("{nick}: the streets are closed.")
             }
-            "!resume" => {
+            "@resume" => {
                 self.paused = false;
                 format!("{nick}: the streets are open.")
             }
@@ -138,7 +138,7 @@ impl Game {
         let job = match arg {
             "easy" | "" => Job::Easy,
             "risky" => Job::Risky,
-            _ => return format!("{nick}: !job easy or !job risky."),
+            _ => return format!("{nick}: @job easy or @job risky."),
         };
         let Some(p) = self.players.get_mut(account) else {
             return String::new();
@@ -204,7 +204,7 @@ impl Game {
             arg.trim_start_matches('$').parse().ok()
         };
         let Some(amount) = amount else {
-            return format!("{nick}: !wash <amount> or !wash all.");
+            return format!("{nick}: @wash <amount> or @wash all.");
         };
         match wash::wash(p, amount, now) {
             Ok(euro) => format!("{nick}: washed ${amount}, you got €{euro}. Don't ask where it went."),
@@ -217,7 +217,7 @@ impl Game {
     fn top(&self) -> String {
         let mut players: Vec<&Player> = self.players.values().collect();
         if players.is_empty() {
-            return "The streets are empty. Type !join.".to_string();
+            return "The streets are empty. Type @join.".to_string();
         }
         players.sort_by(|a, b| b.respect.cmp(&a.respect).then_with(|| a.name.cmp(&b.name)));
         let list: Vec<String> = players
@@ -265,44 +265,44 @@ mod tests {
             nick: "guest",
             account: None,
         };
-        assert!(g.handle(guest, "!join", 0).unwrap().contains("register"));
-        assert!(say(&mut g, "rook", "!me", 0).contains("!join first"));
-        assert!(say(&mut g, "rook", "!JOIN", 0).contains("welcome"));
-        assert!(say(&mut g, "Rook", "!join", 0).contains("already"));
+        assert!(g.handle(guest, "@join", 0).unwrap().contains("register"));
+        assert!(say(&mut g, "rook", "@me", 0).contains("@join first"));
+        assert!(say(&mut g, "rook", "@JOIN", 0).contains("welcome"));
+        assert!(say(&mut g, "Rook", "@join", 0).contains("already"));
         assert_eq!(g.players.len(), 1);
     }
 
     #[test]
     fn a_changed_nick_keeps_the_same_character() {
         let mut g = Game::new(1);
-        say(&mut g, "rook", "!join", 0);
+        say(&mut g, "rook", "@join", 0);
         let away = Sender {
             nick: "rook_away",
             account: Some("rook"),
         };
-        assert!(g.handle(away, "!me", 0).unwrap().contains("$100"));
+        assert!(g.handle(away, "@me", 0).unwrap().contains("$100"));
     }
 
     #[test]
     fn fights_find_players_by_the_nick_they_use_now() {
         let mut g = Game::new(1);
-        say(&mut g, "rook", "!join", 0);
-        say(&mut g, "viper", "!join", 0);
+        say(&mut g, "rook", "@join", 0);
+        say(&mut g, "viper", "@join", 0);
         g.handle(
             Sender {
                 nick: "snake",
                 account: Some("viper"),
             },
-            "!me",
+            "@me",
             0,
         );
-        assert!(say(&mut g, "rook", "!fight snake", 3 * DAY).contains("takes $"));
+        assert!(say(&mut g, "rook", "@fight snake", 3 * DAY).contains("takes $"));
         g.handle(
             Sender {
                 nick: "snake",
                 account: None,
             },
-            "!top",
+            "@top",
             3 * DAY,
         );
         assert_eq!(g.players["viper"].name, "viper");
@@ -312,18 +312,18 @@ mod tests {
     fn only_admins_can_pause_the_game() {
         let mut g = Game::new(1);
         g.admins.insert("boss".to_string());
-        assert_eq!(say(&mut g, "rook", "!pause", 0), "");
-        assert!(say(&mut g, "Boss", "!pause", 0).contains("closed"));
-        assert_eq!(say(&mut g, "rook", "!join", 0), "");
+        assert_eq!(say(&mut g, "rook", "@pause", 0), "");
+        assert!(say(&mut g, "Boss", "@pause", 0).contains("closed"));
+        assert_eq!(say(&mut g, "rook", "@join", 0), "");
         assert!(g.players.is_empty());
-        assert!(say(&mut g, "Boss", "!stats", 0).contains("0 players, game paused"));
+        assert!(say(&mut g, "Boss", "@stats", 0).contains("0 players, game paused"));
         let impostor = Sender {
             nick: "boss",
             account: None,
         };
-        assert_eq!(g.handle(impostor, "!resume", 0), None);
-        say(&mut g, "Boss", "!resume", 0);
-        assert!(say(&mut g, "rook", "!join", 0).contains("welcome"));
+        assert_eq!(g.handle(impostor, "@resume", 0), None);
+        say(&mut g, "Boss", "@resume", 0);
+        assert!(say(&mut g, "rook", "@join", 0).contains("welcome"));
     }
 
     #[test]
@@ -356,20 +356,20 @@ mod tests {
     #[test]
     fn a_fight_moves_money_between_the_two() {
         let mut g = Game::new(1);
-        say(&mut g, "rook", "!join", 0);
-        say(&mut g, "viper", "!join", 0);
-        assert!(say(&mut g, "rook", "!fight VIPER", 3 * DAY).contains("takes $"));
+        say(&mut g, "rook", "@join", 0);
+        say(&mut g, "viper", "@join", 0);
+        assert!(say(&mut g, "rook", "@fight VIPER", 3 * DAY).contains("takes $"));
         assert_eq!(g.players.values().map(|p| p.dollars).sum::<u64>(), 200);
-        assert!(say(&mut g, "rook", "!fight ghost", 3 * DAY).contains("nobody"));
-        assert!(say(&mut g, "rook", "!fight rook", 3 * DAY).contains("yourself"));
+        assert!(say(&mut g, "rook", "@fight ghost", 3 * DAY).contains("nobody"));
+        assert!(say(&mut g, "rook", "@fight rook", 3 * DAY).contains("yourself"));
     }
 
     #[test]
     fn washing_and_the_top_list() {
         let mut g = Game::new(1);
-        say(&mut g, "rook", "!join", 0);
-        assert!(say(&mut g, "rook", "!wash all", 0).contains("€80"));
-        assert!(say(&mut g, "rook", "!wash lots", 0).contains("!wash <amount>"));
-        assert_eq!(say(&mut g, "rook", "!top", 0), "Top: 1. rook (0)");
+        say(&mut g, "rook", "@join", 0);
+        assert!(say(&mut g, "rook", "@wash all", 0).contains("€80"));
+        assert!(say(&mut g, "rook", "@wash lots", 0).contains("@wash <amount>"));
+        assert_eq!(say(&mut g, "rook", "@top", 0), "Top: 1. rook (0)");
     }
 }
